@@ -1,7 +1,7 @@
 [workspace]
 members = [
-    "Build/komado-core",
-    "Build/komado-png"
+    "Build/crates/komado-core",
+    "Build/crates/komado-png"
 ]
 resolver = "2"
 

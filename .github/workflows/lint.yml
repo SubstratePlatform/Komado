@@ -25,10 +25,10 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: komodo
+          workspaces: .
 
-      - name: Run clippy on Komodo
-        run: cd komodo && cargo clippy -- -D warnings
+      - name: Run clippy on Komado
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
   fmt:
     name: Format
@@ -43,6 +43,4 @@ jobs:
           components: rustfmt
 
       - name: Check formatting
-        working-directory: komodo
-        run: |
-          cargo fmt --check
+        run: cargo fmt --all -- --check

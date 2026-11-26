@@ -23,7 +23,7 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: komado
+          workspaces: .
 
       - name: Run tests
-        run: cd komado && cargo test --all-features
+        run: cargo test --workspace --all-features
