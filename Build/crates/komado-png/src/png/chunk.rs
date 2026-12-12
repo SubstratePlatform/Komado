@@ -13,7 +13,7 @@ impl ChunkType {
     pub const PLTE: Self = Self(*b"PLTE");
     /// IDAT is the "image data" chunk (DATA)
     pub const IDAT: Self = Self(*b"IDAT");
-    /// IEND is the "image trailer" chunk. for some reason. 
+    /// IEND is the "image trailer" chunk. for some reason.
     /// This should imo be in the header but whatevs
     pub const IEND: Self = Self(*b"IEND");
     /// acTL is the "animation control" chunk

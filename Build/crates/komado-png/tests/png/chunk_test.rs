@@ -14,4 +14,3 @@ fn chunk_types_must_contain_only_letters() {
     assert_eq!(reader.read_signature(), Ok(()));
     assert_eq!(reader.read_chunk_header(), Err(Error::InvalidChunk));
 }
-    

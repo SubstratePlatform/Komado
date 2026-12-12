@@ -4,5 +4,7 @@
 #![forbid(unsafe_code)]
 
 mod png;
+mod zlib;
 
 pub use png::{ChunkDataReader, ChunkHeader, ChunkType, IDatSink, Ihdr, PngReader};
+pub use zlib::{ZlibHeader, ZlibHeaderParser};
