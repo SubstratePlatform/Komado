@@ -59,3 +59,33 @@ Rant over
 Okay so now, back to the Seventh Adam.
 
 Because Adam7 draws in passes, the row "above" could be like in the middle of the image, or it could be at the beginning, or at the end, and so on. We don't know. So we gotta map from stream offset to a pass, row, and canvas spot. This isn't too bad, but just painful math.
+
+## 2026-11-24-2026-12-09
+
+Well this took a while...
+
+I did some reorganization and refactoring (I'm worried now /hj, the project barely started) and now the codebase is much cleaner.
+
+Also a comment turned into a history lesson about PNG's magic bytes, so I thought I'd share it here too:
+
+```rs
+/// Why is it not just PNG? well funny you asked, here's a history lesson:
+/// PNG's magic bytes are so long because the original PNG spec was written in 1995
+/// and at the time, there was a lot of concern about old software that would not handle
+/// binary files correctly. 
+/// The first byte is 0x89, which is a non-ASCII value, to catch systems that do not support
+/// 8-bit data (there were some systems that only supported 7-bit... weird XD)
+/// The next three bytes are ASCII for "PNG", which is the actual magic number
+/// The next two bytes are CRLF (0x0D 0x0A), which is the Windows line ender thing
+/// The next byte is a control-Z (0x1A), which is used to indicate the end of a file in DOS 
+/// The last byte is a line feed (0x0A), which is a line ending sequence used in Unix
+```
+
+So you may be wondering, well yes makes sense that they have magic bytes, but what are line endings got to do with it? Well, back in the day, some systems would treat files as text or binary, and if they treated a file as text, they would convert line endings to the system's native line ending. This would corrupt the file, so PNG's magic bytes were designed to catch this.
+
+weird that they baked it in... as like. a feature of the file format, but I guess it makes sense cause it was legacy
+
+but wouldn't the magic bytes be ruined if it's text? cause well hey so maybe?
+let me actually test that brb
+
+Oh wait nvm didn't need to test, I just realized that if the magic bytes fail, it can be instantly known that the file is corrupted.
