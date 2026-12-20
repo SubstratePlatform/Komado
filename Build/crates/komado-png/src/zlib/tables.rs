@@ -4,7 +4,7 @@
 
 /// Code lengths for the fixed literal/length alphabet
 ///
-/// Always 288 symbols but 286 and 287 are reserved and 
+/// Always 288 symbols but 286 and 287 are reserved and
 /// must never appear in the compressed data (why don't they just... not show up? sigh)
 pub const FIXED_LITERAL_LENGTHS: [u8; 288] = fixed_literal_lengths();
 

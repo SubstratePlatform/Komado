@@ -18,7 +18,7 @@ impl<O: InflateOutput + ?Sized> InflateOutput for AdlerOutput<'_, O> {
     }
 }
 
-/// Decompresses one complete zlib stream into `output` 
+/// Decompresses one complete zlib stream into `output`
 /// (this is icky because i need to save on RAM)
 pub fn inflate_zlib<S, O>(source: &mut S, output: &mut O) -> Result<()>
 where

@@ -6,8 +6,8 @@ const MAX_DISTANCE: usize = 32_768;
 
 #[test]
 fn inflate_stored_block_emits_literals() {
-    /// bhbeblblbo
-    /// kinda sounds like Bilbo lmao
+    // bhbeblblbo
+    // kinda sounds like Bilbo lmao
     let stream = [0x01, 0x05, 0x00, 0xFA, 0xFF, b'h', b'e', b'l', b'l', b'o'];
     assert_eq!(inflate_raw(&stream, MAX_DISTANCE), Ok(b"hello".to_vec()));
 }
@@ -21,9 +21,9 @@ fn inflate_fixed_block_emits_literals_and_back_references() {
     );
 }
 
-/// Dynamic blocks: blocks that define their own Huffman codes for literals and 
-/// lengths/distances. (These are the most complex to decode, yet also the most 
-/// common in practice :aaaaaaaa:)
+// Dynamic blocks: blocks that define their own Huffman codes for literals and
+// lengths/distances. (These are the most complex to decode, yet also the most
+// common in practice :aaaaaaaa:)
 #[test]
 fn inflate_dynamic_block_handles_repeated_lengths() {
     let stream = [

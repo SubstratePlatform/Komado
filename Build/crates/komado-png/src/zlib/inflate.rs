@@ -52,7 +52,7 @@ impl Inflater {
         }
     }
 
-    /// Decompresses a complete raw DEFLATE stream 
+    /// Decompresses a complete raw DEFLATE stream
     /// (yes. decompress to inflate. totally makes sense.)
     pub fn inflate<S, O>(
         &mut self,
