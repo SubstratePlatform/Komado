@@ -35,8 +35,10 @@ impl<const N: usize> Huffman<N> {
     }
 
     /// Rebuilds `self`
+    ///
+    /// Missing symbols are treated as having a code length of zero
     pub fn build_into(&mut self, lengths: &[u8]) -> Result<()> {
-        if lengths.len() != N {
+        if lengths.len() > N {
             return Err(Error::InvalidHuffmanCode);
         }
 

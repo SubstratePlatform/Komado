@@ -33,6 +33,17 @@ fn huffman_builds_into_an_existing_table() {
 }
 
 #[test]
+fn huffman_accepts_fewer_lengths_than_capacity() {
+    let table = Huffman::<4>::new(&[1, 2, 2]).expect("prefix is valid");
+
+    let mut source = SliceSource::new(&[0x1A]);
+    let mut reader = BitReader::new(&mut source);
+    assert_eq!(table.decode(&mut reader), Ok(0));
+    assert_eq!(table.decode(&mut reader), Ok(1));
+    assert_eq!(table.decode(&mut reader), Ok(2));
+}
+
+#[test]
 fn huffman_rejects_oversubscribed_tables() {
     assert_eq!(
         Huffman::<3>::new(&[1, 1, 1]).err(),
