@@ -1,6 +1,7 @@
 use komado_core::{ByteSource, Crc32, Error, Result};
 
 use super::{ChunkHeader, ChunkType, Ihdr};
+use crate::zlib::{InflateOutput, inflate_zlib};
 
 const SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 const MAX_CHUNK_LENGTH: u32 = 0x7FFF_FFFF;
@@ -35,6 +36,7 @@ pub struct PngReader<'a, S: ?Sized> {
     source: &'a mut S,
     state: ContainerState,
     current: Option<ChunkHeader>,
+    pending: Option<ChunkHeader>,
     remaining: u32,
     crc: Crc32,
 }
@@ -46,6 +48,7 @@ impl<'a, S: ByteSource + ?Sized> PngReader<'a, S> {
             source,
             state: ContainerState::Signature,
             current: None,
+            pending: None,
             remaining: 0,
             crc: Crc32::new(),
         }
@@ -68,13 +71,28 @@ impl<'a, S: ByteSource + ?Sized> PngReader<'a, S> {
 
     /// Reads and validates the next chunk's length and type fields
     pub fn read_chunk_header(&mut self) -> Result<ChunkHeader> {
+        if let Some(header) = self.pending.take() {
+            return self.begin_chunk(header);
+        }
         if self.state == ContainerState::Signature || self.state == ContainerState::Done {
             return Err(Error::InvalidChunk);
         }
 
-        let length = read_be_u32(self.source)?;
-        let kind = ChunkType::new(read_four_bytes(self.source)?);
+        let header = Self::read_header_from(self.source)?;
+        self.validate_chunk_header(header)?;
+        self.begin_chunk(header)
+    }
+
+    fn read_header_from(source: &mut S) -> Result<ChunkHeader> {
+        let length = read_be_u32(source)?;
+        let kind = ChunkType::new(read_four_bytes(source)?);
         kind.validate()?;
+        Ok(ChunkHeader::new(length, kind))
+    }
+
+    fn validate_chunk_header(&self, header: ChunkHeader) -> Result<()> {
+        let length = header.length();
+        let kind = header.kind();
 
         if length > MAX_CHUNK_LENGTH {
             return Err(Error::InvalidChunk);
@@ -105,13 +123,16 @@ impl<'a, S: ByteSource + ?Sized> PngReader<'a, S> {
             }
             _ => {}
         }
+        Ok(())
+    }
 
+    fn begin_chunk(&mut self, header: ChunkHeader) -> Result<ChunkHeader> {
         let mut crc = Crc32::new();
-        crc.update(kind.as_bytes());
-        self.current = Some(ChunkHeader::new(length, kind));
-        self.remaining = length;
+        crc.update(header.kind().as_bytes());
+        self.current = Some(header);
+        self.remaining = header.length();
         self.crc = crc;
-        Ok(ChunkHeader::new(length, kind))
+        Ok(header)
     }
 
     /// Reads IHDR (with validation) and returns header
@@ -153,6 +174,21 @@ impl<'a, S: ByteSource + ?Sized> PngReader<'a, S> {
             sink.push(&buffer[..read])?;
         }
         self.finish_chunk()?;
+        Ok(())
+    }
+
+    /// Inflates one or more consecutive IDAT chunks into `output` (it's a weird thing)
+    pub fn inflate_idat<O: InflateOutput>(&mut self, output: &mut O) -> Result<()> {
+        if self.current.map(|header| header.kind()) != Some(ChunkType::IDAT) {
+            return Err(Error::InvalidChunk);
+        }
+
+        {
+            let mut adapter = IdatZlibSource::new(self);
+            inflate_zlib(&mut adapter, output)?;
+            adapter.finish()?;
+        }
+
         Ok(())
     }
 
@@ -220,4 +256,58 @@ fn read_four_bytes<S: ByteSource + ?Sized>(source: &mut S) -> Result<[u8; 4]> {
         source.read_byte()?,
         source.read_byte()?,
     ])
+}
+
+struct IdatZlibSource<'a, 'b, S: ?Sized> {
+    reader: &'a mut PngReader<'b, S>,
+}
+
+impl<'a, 'b, S: ByteSource + ?Sized> IdatZlibSource<'a, 'b, S> {
+    fn new(reader: &'a mut PngReader<'b, S>) -> Self {
+        Self { reader }
+    }
+
+    fn finish(&mut self) -> Result<()> {
+        if self.reader.remaining != 0 {
+            return Err(Error::InvalidZlibStream);
+        }
+        self.reader.finish_chunk()?;
+
+        let header = PngReader::read_header_from(self.reader.source)?;
+        self.reader.validate_chunk_header(header)?;
+        if header.kind() == ChunkType::IDAT {
+            return Err(Error::InvalidChunk);
+        }
+        self.reader.pending = Some(header);
+        Ok(())
+    }
+}
+
+impl<S: ByteSource + ?Sized> ByteSource for IdatZlibSource<'_, '_, S> {
+    fn read_byte(&mut self) -> Result<u8> {
+        loop {
+            let Some(current) = self.reader.current else {
+                return Err(Error::InvalidChunk);
+            };
+            if current.kind() != ChunkType::IDAT {
+                return Err(Error::InvalidChunk);
+            }
+
+            if self.reader.remaining != 0 {
+                let byte = self.reader.source.read_byte()?;
+                self.reader.crc.update_byte(byte);
+                self.reader.remaining -= 1;
+                return Ok(byte);
+            }
+
+            self.reader.finish_chunk()?;
+            let header = PngReader::read_header_from(self.reader.source)?;
+            self.reader.validate_chunk_header(header)?;
+            if header.kind() != ChunkType::IDAT {
+                self.reader.pending = Some(header);
+                return Err(Error::UnexpectedEof);
+            }
+            self.reader.begin_chunk(header)?;
+        }
+    }
 }
