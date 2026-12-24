@@ -215,6 +215,47 @@ impl<'a, S: ByteSource + ?Sized> PngReader<'a, S> {
         Ok(header.kind())
     }
 
+    /// Reads one byte from the current chunk and updates its CRC
+    pub fn read_chunk_byte(&mut self) -> Result<u8> {
+        let mut byte = [0u8; 1];
+        if self.read_chunk_data(&mut byte)? == 0 {
+            return Err(Error::UnexpectedEof);
+        }
+        Ok(byte[0])
+    }
+
+    /// Reads n validates the next chunk header w/o opening the chunk
+    pub(crate) fn peek_chunk_header(&mut self) -> Result<ChunkHeader> {
+        let header = Self::read_header_from(self.source)?;
+        self.validate_chunk_header(header)?;
+        Ok(header)
+    }
+
+    /// Opens a chunk header returned by [`Self::peek_chunk_header`]
+    pub(crate) fn open_chunk(&mut self, header: ChunkHeader) -> Result<()> {
+        self.begin_chunk(header)?;
+        Ok(())
+    }
+
+    /// Defers a peeked chunk header until the next [`Self::read_chunk_header`]
+    pub(crate) fn defer_chunk(&mut self, header: ChunkHeader) {
+        self.pending = Some(header);
+    }
+
+    /// Kind of the currently opened chunk, if any
+    pub(crate) fn current_kind(&self) -> Option<ChunkType> {
+        self.current.map(|header| header.kind())
+    }
+
+    /// Number of unread bytes in the currently opened chunk
+    pub(crate) fn remaining(&self) -> u32 {
+        self.remaining
+    }
+
+    pub fn before_idat(&self) -> bool {
+        self.state == ContainerState::BeforeIdat
+    }
+
     /// Returns the borrowed source
     pub fn into_inner(self) -> &'a mut S {
         self.source
@@ -258,7 +299,7 @@ fn read_four_bytes<S: ByteSource + ?Sized>(source: &mut S) -> Result<[u8; 4]> {
     ])
 }
 
-struct IdatZlibSource<'a, 'b, S: ?Sized> {
+pub(crate) struct IdatZlibSource<'a, 'b, S: ?Sized> {
     reader: &'a mut PngReader<'b, S>,
 }
 

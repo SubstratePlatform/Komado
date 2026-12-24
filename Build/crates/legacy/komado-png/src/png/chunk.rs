@@ -22,6 +22,36 @@ impl ChunkType {
     pub const FCTL: Self = Self(*b"fcTL");
     /// fdAT is the "frame data" chunk
     pub const FDAT: Self = Self(*b"fdAT");
+    /// tRNS is the "transparency" chunk
+    pub const TRNS: Self = Self(*b"tRNS");
+    /// bKGD is the "background color" chunk
+    pub const BKGD: Self = Self(*b"bKGD");
+    /// hIST is the "image histogram" chunk
+    pub const HIST: Self = Self(*b"hIST");
+    /// cHRM is the "primary chromaticities" chunk
+    pub const CHRM: Self = Self(*b"cHRM");
+    /// cICP is the "coding-independent code points" chunk
+    pub const CICP: Self = Self(*b"cICP");
+    /// gAMA is the "gamma" chunk
+    pub const GAMA: Self = Self(*b"gAMA");
+    /// iCCP is the "embedded ICC profile" chunk
+    pub const ICCP: Self = Self(*b"iCCP");
+    /// mDCV is the "mastering display color volume" chunk
+    pub const MDCV: Self = Self(*b"mDCV");
+    /// cLLI is the "content light level information" chunk
+    pub const CLLI: Self = Self(*b"cLLI");
+    /// sBIT is the "significant bits" chunk
+    pub const SBIT: Self = Self(*b"sBIT");
+    /// sRGB is the "standard RGB color space" chunk
+    pub const SRGB: Self = Self(*b"sRGB");
+    /// eXIf is the "EXIF metadata" chunk
+    pub const EXIF: Self = Self(*b"eXIf");
+    /// pHYs is the "physical pixel dimensions" chunk
+    pub const PHYS: Self = Self(*b"pHYs");
+    /// sPLT is the "suggested palette" chunk
+    pub const SPLT: Self = Self(*b"sPLT");
+    /// tIME is the "image last-modification time" chunk
+    pub const TIME: Self = Self(*b"tIME");
 
     /// Creates a chunk type
     pub const fn new(bytes: [u8; 4]) -> Self {

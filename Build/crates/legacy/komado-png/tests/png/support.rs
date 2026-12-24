@@ -1,5 +1,22 @@
-use komado_core::{Crc32, Result};
+use komado_core::{Adler32, Crc32, Result};
 use komado_png::IDatSink;
+
+pub fn zlib_stored(raw: &[u8]) -> Vec<u8> {
+    let mut bytes = vec![0x78, 0x01, 0x01];
+    let mut offset = 0;
+    while offset < raw.len() {
+        let end = (offset + u16::MAX as usize).min(raw.len());
+        let length = (end - offset) as u16;
+        bytes.extend_from_slice(&length.to_le_bytes());
+        bytes.extend_from_slice(&(!length).to_le_bytes());
+        bytes.extend_from_slice(&raw[offset..end]);
+        offset = end;
+    }
+    let mut adler = Adler32::new();
+    adler.update(raw);
+    bytes.extend_from_slice(&adler.value().to_be_bytes());
+    bytes
+}
 
 // Chunk help
 pub fn chunk(kind: &[u8; 4], data: &[u8]) -> Vec<u8> {

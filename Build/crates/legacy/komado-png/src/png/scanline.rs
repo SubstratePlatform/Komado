@@ -45,54 +45,47 @@ pub fn filter_bpp(bit_depth: u8, channels: u8) -> usize {
     }
 }
 
+/// Reconstructs one filtered byte from its PNG predictors
+pub fn unfilter_byte(filter: FilterType, left: u8, up: u8, up_left: u8, filtered: u8) -> u8 {
+    let predictor = match filter {
+        FilterType::None => 0,
+        FilterType::Sub => left,
+        FilterType::Up => up,
+        FilterType::Average => ((left as u16 + up as u16) / 2) as u8,
+        FilterType::Paeth => paeth(left, up, up_left),
+    };
+    filtered.wrapping_add(predictor)
+}
+
+/// Recomputes one filtered byte from reconstructed pixels
+pub fn filter_byte(filter: FilterType, left: u8, up: u8, up_left: u8, reconstructed: u8) -> u8 {
+    let predictor = match filter {
+        FilterType::None => 0,
+        FilterType::Sub => left,
+        FilterType::Up => up,
+        FilterType::Average => ((left as u16 + up as u16) / 2) as u8,
+        FilterType::Paeth => paeth(left, up, up_left),
+    };
+    reconstructed.wrapping_sub(predictor)
+}
+
 /// Unfilters one scanline in place (ram savings)
 pub fn unfilter_row(filter: FilterType, bpp: usize, row: &mut [u8], previous: &[u8]) -> Result<()> {
     if !previous.is_empty() && previous.len() != row.len() {
         return Err(Error::OutOfRange);
     }
 
-    match filter {
-        FilterType::None => Ok(()),
-        FilterType::Sub => {
-            for index in 0..row.len() {
-                let left = if index >= bpp { row[index - bpp] } else { 0 };
-                row[index] = row[index].wrapping_add(left);
-            }
-            Ok(())
-        }
-        FilterType::Up => {
-            for (index, byte) in row.iter_mut().enumerate() {
-                let up = previous.get(index).copied().unwrap_or(0);
-                *byte = byte.wrapping_add(up);
-            }
-            Ok(())
-        }
-        FilterType::Average => {
-            for index in 0..row.len() {
-                let left = if index >= bpp {
-                    row[index - bpp] as u16
-                } else {
-                    0
-                };
-                let up = previous.get(index).copied().unwrap_or(0) as u16;
-                row[index] = row[index].wrapping_add(((left + up) / 2) as u8);
-            }
-            Ok(())
-        }
-        FilterType::Paeth => {
-            for index in 0..row.len() {
-                let left = if index >= bpp { row[index - bpp] } else { 0 };
-                let up = previous.get(index).copied().unwrap_or(0);
-                let up_left = if index >= bpp {
-                    previous.get(index - bpp).copied().unwrap_or(0)
-                } else {
-                    0
-                };
-                row[index] = row[index].wrapping_add(paeth(left, up, up_left));
-            }
-            Ok(())
-        }
+    for index in 0..row.len() {
+        let left = if index >= bpp { row[index - bpp] } else { 0 };
+        let up = previous.get(index).copied().unwrap_or(0);
+        let up_left = if index >= bpp {
+            previous.get(index - bpp).copied().unwrap_or(0)
+        } else {
+            0
+        };
+        row[index] = unfilter_byte(filter, left, up, up_left, row[index]);
     }
+    Ok(())
 }
 
 fn paeth(left: u8, up: u8, up_left: u8) -> u8 {
@@ -150,7 +143,7 @@ pub fn adam7_pass_dimensions(width: u32, height: u32, pass: usize) -> Result<(u3
 
 /// Places the Adam7 scanline into the canvas
 pub fn place_adam7_row(
-    canvas: &mut impl Canvas,
+    canvas: &mut (impl Canvas + ?Sized),
     row: &[u8],
     image_width: u32,
     bit_depth: u8,
@@ -182,7 +175,7 @@ pub fn place_adam7_row(
 }
 
 fn copy_sample(
-    canvas: &mut impl Canvas,
+    canvas: &mut (impl Canvas + ?Sized),
     row: &[u8],
     bit_depth: u8,
     channels: u8,
@@ -209,6 +202,38 @@ fn copy_sample(
     }
 
     Ok(())
+}
+
+pub fn gather_adam7_byte(
+    canvas: &mut (impl Canvas + ?Sized),
+    image_width: u32,
+    bit_depth: u8,
+    channels: u8,
+    pass: usize,
+    pass_y: u32,
+    column: usize,
+) -> Result<u8> {
+    let Some(&(x_origin, y_origin, x_step, y_step)) = ADAM7_PASSES.get(pass) else {
+        return Err(Error::OutOfRange);
+    };
+    let y = y_origin + pass_y * y_step;
+    let pixel_bits = (bit_depth as usize) * (channels as usize);
+    let start = column * 8;
+    let mut byte = 0u8;
+
+    for offset in start..start + 8 {
+        let pass_x = (offset / pixel_bits) as u32;
+        let x = x_origin + pass_x * x_step;
+        let bit = if x >= image_width {
+            0
+        } else {
+            let dst_bit = (x as usize) * pixel_bits + (offset % pixel_bits);
+            let current = canvas.get_byte(y, (dst_bit / 8) as u32)?;
+            (current >> (7 - (dst_bit % 8) as u8)) & 1
+        };
+        byte = (byte << 1) | bit;
+    }
+    Ok(byte)
 }
 
 fn get_bit(row: &[u8], bit_offset: usize) -> Result<u8> {
