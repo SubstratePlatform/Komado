@@ -1,8 +1,10 @@
 [workspace]
 members = [
-    "Build/crates/komado-core",
-    "Build/crates/komado-png"
+    "Build/crates/komado",
+    "Build/crates/common/*",
+    "Build/crates/formats/*",
 ]
+exclude = ["Build/crates/legacy"]
 resolver = "2"
 
 [workspace.package]

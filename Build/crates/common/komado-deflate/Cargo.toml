@@ -1,0 +1,8 @@
+[package]
+name = "komado-deflate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+komado-core = { path = "../komado-core" }

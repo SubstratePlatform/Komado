@@ -1,0 +1,8 @@
+[package]
+name = "komado"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+komado-core = { path = "../common/komado-core" }
