@@ -1,6 +1,7 @@
 use komado_core::{Adler32, BitReader, ByteSource, Error, Result};
 
-use super::{InflateOutput, Inflater, ZlibHeader};
+use super::ZlibHeader;
+use crate::{InflateOutput, Inflater};
 
 pub(crate) struct AdlerOutput<'a, O: ?Sized> {
     inner: &'a mut O,

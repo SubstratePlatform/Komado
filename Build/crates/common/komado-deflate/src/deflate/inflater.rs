@@ -4,21 +4,11 @@
 
 use komado_core::{BitReader, ByteSource, Error, Huffman, Result};
 
+use super::output::InflateOutput;
 use super::tables::{
     CODE_LENGTH_ORDER, DISTANCE_BASE, DISTANCE_EXTRA, FIXED_DISTANCE_LENGTHS,
     FIXED_LITERAL_LENGTHS, LENGTH_BASE, LENGTH_EXTRA,
 };
-
-/// Receives decompressed bytes and exposes emitted history
-pub trait InflateOutput {
-    /// Appends one decompressed byte
-    fn push_byte(&mut self, byte: u8) -> Result<()>;
-
-    /// Returns the byte `distance` positions before the current end
-    ///
-    /// `distance` is one-based, so 1 is the most recently emitted byte
-    fn byte_at(&mut self, distance: usize) -> Result<u8>;
-}
 
 const MAX_LITERAL_LENGTH_SYMBOLS: usize = 286;
 const MAX_DISTANCE_SYMBOLS: usize = 32;

@@ -1,5 +1,5 @@
 use komado_core::{BitReader, Error, Result, SliceSource};
-use komado_png::{InflateOutput, Inflater};
+use komado_deflate::{InflateOutput, Inflater};
 
 pub struct VecOutput {
     pub bytes: Vec<u8>,
@@ -40,6 +40,6 @@ pub fn inflate_raw(bytes: &[u8], max_distance: usize) -> Result<Vec<u8>> {
 pub fn inflate_zlib_bytes(bytes: &[u8]) -> Result<Vec<u8>> {
     let mut source = SliceSource::new(bytes);
     let mut output = VecOutput::new();
-    komado_png::inflate_zlib(&mut source, &mut output)?;
+    komado_deflate::inflate_zlib(&mut source, &mut output)?;
     Ok(output.bytes)
 }

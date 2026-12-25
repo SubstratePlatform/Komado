@@ -1,5 +1,5 @@
 use komado_core::Error;
-use komado_png::{ZlibHeader, ZlibHeaderParser};
+use komado_deflate::{ZlibHeader, ZlibHeaderParser};
 
 #[test]
 fn valid_header_reports_window_and_level() {
