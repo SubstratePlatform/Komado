@@ -3,11 +3,54 @@
 version = 4
 
 [[package]]
+name = "komado"
+version = "0.1.0"
+dependencies = [
+ "komado-core",
+]
+
+[[package]]
+name = "komado-chunk"
+version = "0.1.0"
+
+[[package]]
 name = "komado-core"
 version = "0.1.0"
 
 [[package]]
+name = "komado-deflate"
+version = "0.1.0"
+dependencies = [
+ "komado-core",
+]
+
+[[package]]
+name = "komado-gif"
+version = "0.1.0"
+dependencies = [
+ "komado-core",
+]
+
+[[package]]
+name = "komado-jpeg"
+version = "0.1.0"
+dependencies = [
+ "komado-core",
+]
+
+[[package]]
+name = "komado-metadata"
+version = "0.1.0"
+
+[[package]]
 name = "komado-png"
+version = "0.1.0"
+dependencies = [
+ "komado-core",
+]
+
+[[package]]
+name = "komado-webp"
 version = "0.1.0"
 dependencies = [
  "komado-core",

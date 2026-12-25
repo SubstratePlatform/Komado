@@ -44,3 +44,21 @@ impl Default for Crc32 {
         Self::new()
     }
 }
+
+impl super::Checksum for Crc32 {
+    fn update(&mut self, bytes: &[u8]) {
+        Self::update(self, bytes);
+    }
+
+    fn update_byte(&mut self, byte: u8) {
+        Self::update_byte(self, byte);
+    }
+
+    fn value(&self) -> u32 {
+        Self::value(self)
+    }
+
+    fn reset(&mut self) {
+        *self = Self::new();
+    }
+}

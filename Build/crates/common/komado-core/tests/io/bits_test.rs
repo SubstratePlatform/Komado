@@ -1,4 +1,4 @@
-use komado_core::{BitReader, Error, SliceSource};
+use komado_core::{BitReader, BitState, Error, Rewind, SliceSource};
 
 #[test]
 fn lsb_reader_consumes_bits_in_stream_order() {
@@ -60,4 +60,21 @@ fn bit_reader_returns_the_borrowed_source() {
     let mut reader = BitReader::new(&mut source);
     assert_eq!(reader.read_bits_lsb(8), Ok(0xB3));
     assert_eq!(reader.into_inner().position(), 1);
+}
+
+#[test]
+fn rewind_restores_source_and_bit_state() {
+    let mut source = SliceSource::new(&[0xB3, 0x4C, 0xAA]);
+    let mut reader = BitReader::new(&mut source);
+    assert_eq!(reader.read_bits_lsb(3), Ok(3));
+
+    let mark = reader.source_mut().mark();
+    let bits: BitState = reader.bit_state();
+    let first = reader.read_bits_lsb(10).expect("bits available");
+    let second = reader.read_bits_lsb(8).expect("bits available");
+
+    reader.source_mut().restore(mark).expect("mark is valid");
+    reader.set_bit_state(bits);
+    assert_eq!(reader.read_bits_lsb(10), Ok(first));
+    assert_eq!(reader.read_bits_lsb(8), Ok(second));
 }

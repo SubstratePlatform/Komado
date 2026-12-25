@@ -4,6 +4,13 @@
 
 use crate::{ByteSource, Error, Result};
 
+/// Buffered bit state captured from a [`BitReader`]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct BitState {
+    buffer: u32,
+    bits: u8,
+}
+
 /// Reads bits from a [`ByteSource`] in either bit order.
 ///
 /// DEFLATE stores Huffman codes MSB (most significant bit) first inside bytes whose
@@ -14,7 +21,7 @@ pub struct BitReader<'a, S: ?Sized> {
     bits: u8,
 }
 
-/// ever wanted to see esoteric Rust? congrats you have
+// ever wanted to see esoteric Rust? congrats you have
 impl<'a, S: ByteSource + ?Sized> BitReader<'a, S> {
     /// Creates a reader over `source` w/o buffered bits
     pub const fn new(source: &'a mut S) -> Self {
@@ -25,7 +32,21 @@ impl<'a, S: ByteSource + ?Sized> BitReader<'a, S> {
         }
     }
 
-    /// Reads up to 16 bits, LSB first
+    /// Returns the buffered bit state.
+    pub const fn bit_state(&self) -> BitState {
+        BitState {
+            buffer: self.buffer,
+            bits: self.bits,
+        }
+    }
+
+    /// Restores buffered bit state captured by [`BitReader::bit_state`].
+    pub fn set_bit_state(&mut self, state: BitState) {
+        self.buffer = state.buffer;
+        self.bits = state.bits;
+    }
+
+    /// Reads up to 16 bits, LSB first.
     pub fn read_bits_lsb(&mut self, count: u8) -> Result<u16> {
         if count > 16 {
             return Err(Error::OutOfRange);
@@ -88,12 +109,12 @@ impl<'a, S: ByteSource + ?Sized> BitReader<'a, S> {
         self.bits = 0;
     }
 
-    /// Returns a mutable reference to src
+    /// Returns a mutable reference to the source
     pub fn source_mut(&mut self) -> &mut S {
         self.source
     }
 
-    /// Consumes reader and return sourcen
+    /// Consumes reader and returns source
     pub fn into_inner(self) -> &'a mut S {
         self.source
     }

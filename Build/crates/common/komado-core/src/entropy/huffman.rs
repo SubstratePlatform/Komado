@@ -4,7 +4,7 @@
 
 use crate::{BitReader, ByteSource, Error, Result};
 
-/// Longest code length permitted by DEFLATE and JPEG (spec detail)
+/// Longest code length permitted by DEFLATE
 pub const MAX_CODE_LENGTH: usize = 15;
 
 /// Huffman decoder

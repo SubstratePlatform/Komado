@@ -17,7 +17,15 @@ fn canvas_reads_can_mutate_caching_backend() {
         reads: u32,
     }
 
-    /// technically read/write, but it counts reads for testing ig
+    impl PixelSink for CachedCanvas {
+        fn present_span(&mut self, row: u32, x: u32, bytes: &[u8]) -> Result<()> {
+            let start = (row * 2 + x) as usize;
+            self.bytes[start..start + bytes.len()].copy_from_slice(bytes);
+            Ok(())
+        }
+    }
+
+    // technically read/write, but it counts reads for testing ig
     impl Canvas for CachedCanvas {
         fn get_byte(&mut self, row: u32, column: u32) -> Result<u8> {
             self.reads += 1;
@@ -47,15 +55,16 @@ fn canvas_flush_defaults_to_no_op() {
 }
 
 #[test]
-fn pixel_sink_receives_rows_and_flush() {
+fn pixel_sink_receives_spans_and_flush() {
     struct RowSink {
-        rows: [[u8; 2]; 2],
+        rows: [[u8; 4]; 2],
         flushed: bool,
     }
 
     impl PixelSink for RowSink {
-        fn present_row(&mut self, row: u32, bytes: &[u8]) -> Result<()> {
-            self.rows[row as usize].copy_from_slice(bytes);
+        fn present_span(&mut self, row: u32, x: u32, bytes: &[u8]) -> Result<()> {
+            let start = x as usize;
+            self.rows[row as usize][start..start + bytes.len()].copy_from_slice(bytes);
             Ok(())
         }
 
@@ -66,13 +75,12 @@ fn pixel_sink_receives_rows_and_flush() {
     }
 
     let mut sink = RowSink {
-        rows: [[0; 2]; 2],
+        rows: [[0; 4]; 2],
         flushed: false,
     };
-    // if this fails... i reallly messed up
-    // later: phew it didn't
-    sink.present_row(1, &[0x11, 0x22]).expect("row is in range");
+    sink.present_span(1, 1, &[0x11, 0x22])
+        .expect("span is in range");
     assert_eq!(sink.flush(), Ok(()));
-    assert_eq!(sink.rows[1], [0x11, 0x22]);
+    assert_eq!(sink.rows[1], [0, 0x11, 0x22, 0]);
     assert!(sink.flushed);
 }
