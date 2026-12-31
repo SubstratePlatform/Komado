@@ -17,6 +17,10 @@ impl InflateOutput for VecOutput {
         Ok(())
     }
 
+    fn total(&self) -> u64 {
+        self.bytes.len() as u64
+    }
+
     fn byte_at(&mut self, distance: usize) -> Result<u8> {
         let index = self
             .bytes

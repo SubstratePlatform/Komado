@@ -74,6 +74,10 @@ impl<'a, M: Copy> CheckpointHistory<'a, M> {
 }
 
 impl<M: Copy> InflateOutput for CheckpointHistory<'_, M> {
+    fn total(&self) -> u64 {
+        self.total
+    }
+
     fn push_byte(&mut self, byte: u8) -> Result<()> {
         if self.ring.is_empty() {
             return Err(Error::OutOfRange);

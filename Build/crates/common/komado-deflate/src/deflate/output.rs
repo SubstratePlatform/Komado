@@ -9,4 +9,7 @@ pub trait InflateOutput {
     ///
     /// `distance` is one-based, so 1 is the most recently emitted byte.
     fn byte_at(&mut self, distance: usize) -> Result<u8>;
+
+    /// Returns the number of bytes emitted so far
+    fn total(&self) -> u64;
 }

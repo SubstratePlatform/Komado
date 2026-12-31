@@ -22,12 +22,19 @@ const REPEAT_PREVIOUS_LENGTH: u16 = 16;
 const REPEAT_ZERO_SHORT: u16 = 17;
 const REPEAT_ZERO_LONG: u16 = 18;
 
+enum BlockKind {
+    Stored,
+    Fixed,
+    Dynamic,
+}
+
 pub struct Inflater {
     literal_length: Huffman<288>,
     distance: Huffman<MAX_DISTANCE_SYMBOLS>,
     code_length: Huffman<19>,
     lengths: [u8; MAX_DYNAMIC_LENGTHS],
     produced: usize,
+    block_kind: Option<BlockKind>,
 }
 
 impl Inflater {
@@ -39,6 +46,7 @@ impl Inflater {
             code_length: Huffman::empty(),
             lengths: [0; MAX_DYNAMIC_LENGTHS],
             produced: 0,
+            block_kind: None,
         }
     }
 
@@ -57,25 +65,59 @@ impl Inflater {
         self.produced = 0;
 
         loop {
-            let final_block = reader.read_bits_lsb(1)? != 0;
-            let block_type = reader.read_bits_lsb(2)?;
-
-            match block_type {
-                0 => self.stored_block(reader, output)?,
-                1 => {
-                    self.literal_length.build_into(&FIXED_LITERAL_LENGTHS)?;
-                    self.distance.build_into(&FIXED_DISTANCE_LENGTHS)?;
-                    self.compressed_block(reader, max_distance, output)?;
-                }
-                2 => {
-                    self.dynamic_header(reader)?;
-                    self.compressed_block(reader, max_distance, output)?;
-                }
-                _ => return Err(Error::InvalidDeflateBlock),
-            }
-
+            let final_block = self.begin_block(reader)?;
+            self.run_block(reader, max_distance, output)?;
             if final_block {
                 return Ok(());
+            }
+        }
+    }
+
+    /// Reads the next block HEAD and prepares tables for the block (readiness)
+    pub fn begin_block<S: ByteSource + ?Sized>(
+        &mut self,
+        reader: &mut BitReader<'_, S>,
+    ) -> Result<bool> {
+        let final_block = reader.read_bits_lsb(1)? != 0;
+        let block_type = reader.read_bits_lsb(2)?;
+
+        self.block_kind = Some(match block_type {
+            0 => BlockKind::Stored,
+            1 => {
+                self.literal_length.build_into(&FIXED_LITERAL_LENGTHS)?;
+                self.distance.build_into(&FIXED_DISTANCE_LENGTHS)?;
+                BlockKind::Fixed
+            }
+            2 => {
+                self.dynamic_header(reader)?;
+                BlockKind::Dynamic
+            }
+            _ => return Err(Error::InvalidDeflateBlock),
+        });
+
+        Ok(final_block)
+    }
+
+    /// Runs the current block until end
+    pub fn run_block<S, O>(
+        &mut self,
+        reader: &mut BitReader<'_, S>,
+        max_distance: usize,
+        output: &mut O,
+    ) -> Result<()>
+    where
+        S: ByteSource + ?Sized,
+        O: InflateOutput + ?Sized,
+    {
+        let kind = match self.block_kind.take() {
+            Some(kind) => kind,
+            None => return Err(Error::InvalidDeflateBlock),
+        };
+
+        match kind {
+            BlockKind::Stored => self.stored_block(reader, output),
+            BlockKind::Fixed | BlockKind::Dynamic => {
+                self.compressed_block(reader, max_distance, output)
             }
         }
     }

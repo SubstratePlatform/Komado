@@ -17,6 +17,10 @@ impl<O: InflateOutput + ?Sized> InflateOutput for AdlerOutput<'_, O> {
     fn byte_at(&mut self, distance: usize) -> Result<u8> {
         self.inner.byte_at(distance)
     }
+
+    fn total(&self) -> u64 {
+        self.inner.total()
+    }
 }
 
 /// Decompresses one complete zlib stream into `output`

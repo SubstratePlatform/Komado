@@ -49,6 +49,10 @@ impl InflateOutput for WindowHistory<'_> {
         self.push(byte)
     }
 
+    fn total(&self) -> u64 {
+        self.total
+    }
+
     fn byte_at(&mut self, distance: usize) -> Result<u8> {
         if distance == 0 || distance > self.len {
             return Err(Error::OutOfRange);
