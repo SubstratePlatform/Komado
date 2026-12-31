@@ -6,5 +6,7 @@
 mod deflate;
 mod zlib;
 
-pub use deflate::{Checkpoint, InflateOutput, Inflater, WindowHistory, capture_checkpoint};
-pub use zlib::{ZlibHeader, ZlibHeaderParser, inflate_zlib};
+pub use deflate::{
+    capture_checkpoint, Checkpoint, CheckpointHistory, InflateOutput, Inflater, WindowHistory,
+};
+pub use zlib::{inflate_zlib, ZlibHeader, ZlibHeaderParser};
